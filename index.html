@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="script.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+<script>
+    // Inisialisasi EmailJS dengan Public Key Anda
+    // Ganti "YOUR_PUBLIC_KEY" dengan kunci asli dari akun EmailJS Anda nanti
+    emailjs.init("YOUR_PUBLIC_KEY");
+</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jagonya kasir - Jasir Modern</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // CEK VALIDASI AKSES MASUK
+        if (localStorage.getItem('kasir_akses_aktif') !== 'true') {
+            window.location.replace('login.html');
+        }
+    </script>
+</head>
+<body>
+
+    <div class="app-container animate-dashboard-in" id="appMain">
+        <main class="products-section">
+            <header class="main-header">
+                <h1><i class="fa-solid fa-cash-register animate-bounce"></i> Jago<span class="gradient-text">Kasir</span></h1>
+                <p>Sistem Kasir Digital Modern & Cepat</p>
+            </header>
+            
+            <div class="products-grid" id="productsGrid">
+                </div>
+        </main>
+
+        <aside class="cart-section">
+            <h2><i class="fa-solid fa-shopping-cart"></i> Keranjang</h2>
+            <div class="cart-items" id="cartItems">
+                <div class="empty-cart-msg">Keranjang masih kosong</div>
+            </div>
+            
+            <div class="cart-summary">
+                <div class="summary-row">
+                    <span>Subtotal</span>
+                    <span id="subtotal">Rp 0</span>
+                </div>
+                <div class="summary-row">
+                    <span>Pajak (0%)</span>
+                    <span id="tax">Rp 0</span>
+                </div>
+                <hr>
+                <div class="summary-row total-row">
+                    <span>Total Akhir</span>
+                    <span id="total">Rp 0</span>
+                </div>
+                
+                <div class="cart-actions">
+                    <button class="btn btn-secondary" onclick="exportToExcel()"><i class="fa-solid fa-file-excel"></i> Simpan Excel</button>
+                    <button class="btn btn-primary" onclick="openPaymentModal()"><i class="fa-solid fa-wallet"></i> Bayar Sekarang</button>
+                    <button class="btn btn-secondary" style="margin-top: 5px; background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: #10b981;" onclick="openAdminModal()">
+                        <i class="fa-solid fa-boxes-stacked"></i> Kelola Item Toko
+                    </button>
+                    <button class="btn btn-secondary" style="margin-top: 5px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border-color: rgba(239, 68, 68, 0.3);" onclick="handleLogout()">
+                        <i class="fa-solid fa-power-off"></i> Keluar Sistem
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Pilih Metode Pembayaran</h3>
+                <button class="close-btn" onclick="closePaymentModal()">&times;</button>
+            </div>
+            <div class="payment-options">
+                <div class="payment-method" onclick="selectPayment('QRIS')">
+                    <i class="fa-solid fa-qrcode" style="color: #2563eb;"></i>
+                    <span>QRIS (All Payment)</span>
+                </div>
+                <div class="payment-method" onclick="selectPayment('DANA')">
+                    <i class="fa-solid fa-wallet" style="color: #11a3fe;"></i>
+                    <span>DANA</span>
+                </div>
+                <div class="payment-method" onclick="selectPayment('GOPAY')">
+                    <i class="fa-solid fa-mobile-screen" style="color: #00aae4;"></i>
+                    <span>GOPAY</span>
+                </div>
+                <div class="payment-method" onclick="selectPayment('SeaBank')">
+                    <i class="fa-solid fa-building-columns" style="color: #ff5722;"></i>
+                    <span>SeaBank</span>
+                </div>
+            </div>
+            <div id="paymentDetails" class="payment-details"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="adminModal">
+        <div class="modal-card" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-plus-circle"></i> Tambah / Kelola Produk</h3>
+                <button class="close-btn" onclick="closeAdminModal()">&times;</button>
+            </div>
+            
+            <form id="productForm" onsubmit="addNewProduct(event)" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="newProdName" placeholder="Nama Produk" required style="flex: 2; padding: 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
+                    <input type="number" id="newProdPrice" placeholder="Harga" required style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: rgba(0,0,0,0.3); color: white;">
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <select id="newProdIcon" style="flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--glass-border); background: #1e1b4b; color: white;">
+                        <option value="fa-mug-hot">☕ Cangkir/Kopi</option>
+                        <option value="fa-glass-water">🥤 Minuman Dingin</option>
+                        <option value="fa-bowl-food">🍛 Makanan Utama</option>
+                        <option value="fa-bread-slice">🍞 Roti / Camilan</option>
+                        <option value="fa-cake-candles">🍰 Kue/Dessert</option>
+                        <option value="fa-burger">🍔 Burger/Fastfood</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" style="flex: 1; padding: 12px; margin: 0;">Tambah Ke Etalase</button>
+                </div>
+            </form>
+            <hr>
+            <h4 style="margin: 15px 0 10px 0;">Daftar Item Saat Ini:</h4>
+            <div id="adminProductList" style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+    </div>
+</body>
+</html>
